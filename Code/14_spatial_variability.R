@@ -1,107 +1,110 @@
-# Code to estimare spatial variability of an image
+# Code to estimate spatial variability of an image
 
-library(terra)
+library(terra) 
 library(imageRy)
 library(viridis)
 
-# Listing the different avalaibles sets in imageRy
+# Listing the different avaialable sets in imageRy
 im.list()
 
 # Importing the data
-sent<- im.import("sentinel.png")
+sent <- im.import("sentinel.png")
 
 # layer 1 # NIR
 # layer 2 # red
 # layer 3 # green
 
-#Exercise: plot in RGB the image putting NIR ontop of the green component
+# Exercise: plot in RGB the image putting NIR ontop of the green component
 # imageRy::im.plotRGB()
-#?im.plotRGB()
-im.plotRGB(sent,2,1,3 )
+# ?im.plotRGB
+im.plotRGB(sent, 2, 1, 3)
 
-#exercise: make the same plot with the terra::plotRGB function
-plotRGB(sent,2,1,3, stretch="lin")
+# Exercise: make the same plot with the terra::plotRGB function
+plotRGB(sent, 2, 1, 3, stretch="lin")
 
-#Measuring the mean: univariate statistics
-meanNIR <- focal(sent[[1]],w=3, fun="mean")
+# Measuring the mean: univariate statistics
+meanNIR <- focal(sent[[1]], w=3, fun="mean")
 plot(meanNIR)
 
-#Exercise: plot the original infrared band beside the meanNIR
+# Exercise: plot the original NIR band beside the meanNIR
 im.multiframe(1,2)
 plot(sent[[1]])
 plot(meanNIR)
 
-# another manner to do that:
+# Another manner to do that:
 stackNIR <- c(sent[[1]], meanNIR)
 
-# exercise: calculate the mean of the NIR with a moving window of 7x7 pixels
-mean7x7NIR <- focal(sent[[1]],w=7, fun="mean")
+# Exerciuse: caulcate the mean of the NIR with a moving window of 7x7 pixels
+meanNIR7 <- focal(sent[[1]], w=7, fun="mean")
+plot(meanNIR7)
 
-# exercise: plot the images altogheter making a stack
-stackNIR <- c(sent[[1]], meanNIR, mean7x7NIR)
+# Exerciwe: plot the images altogether making a stack
+stackNIR <- c(sent[[1]], meanNIR, meanNIR7)
 plot(stackNIR)
 
-# exercise: make the 13x13 mean, put in the stack and plot the stack with the inferno legend
-mean13x13NIR <- focal(sent[[1]],w=13, fun="mean")
-stackNIR <- c(sent[[1]], meanNIR, mean7x7NIR, mean13x13NIR)
+# Exercise: make the 13x13 mean, put in the stack and plot the stack with the inferno legend
+meanNIR13 <- focal(sent[[1]], w=13, fun="mean")
+stackNIR <- c(sent[[1]], meanNIR, meanNIR7, meanNIR13)
 plot(stackNIR, col=inferno(100))
 
-#changin names to the stack
-names(stackNIR) <- c("original","mean3x3","mean7x7","mean13x13")
-stackNIR #check names
+# Changin names to the stack
+names(stackNIR) <- c("original", "mean_3", "mean_7", "mean_13")
+stackNIR # check names
 plot(stackNIR, col=mako(100))
 
-#plotting two sets in a scatterplot
-plot(stackNIR[[2]],stackNIR[[4]], col="gray")
-abline(0,1,col="red") #y=x
-plot(stackNIR$mean_3,stackNIR$mean_13)
+# Plotting two sets in a scatterplot
+plot(stackNIR[[2]], stackNIR[[4]], col="gray")
+abline(0, 1, col="red") # y=x
 
-# exercise: given the statistical function sd, calculate the sd of the NIR with a moving window of 3x3
+# Exercise: given the statistical functon sd, calculate the standard deviation of the NIR with a moving window of 3x3
 # sd 3x3
-# sd <- focal(sent[[1]],w=3, fun="sd") # avoid this ! otherwise you will overwrite the function
-sdNIR <- focal(sent[[1]],w=3, fun="sd")
+# sd <- focal(sent[[1]], w=3, fun="sd") # avoid this! Otherwise you will overwrite the statistical function sd (standard deviation) with the object sd
+sdNIR <- focal(sent[[1]], w=3, fun="sd")
 stacksd <- c(sent[[1]], sdNIR)
 plot(stacksd, col=cividis(100))
 plot(stacksd)
 
-# exercise: calculate the sd for:
-#7x7 pixels
-#13x13 pixels
-# and make a stack of all of the data: original,3x3,7x7,13x13
+# Exercise: calculate standard deviation for:
+# 7x7 pixles
+# 13x13 pixels
+# And make a stack of all of the data: original, 3x3, 7x7,13x13
 # rename the inner layers of the stack
 
-sdNIR7x7 <- focal(sent[[1]],w=7, fun="sd")
-sdNIR13x13 <- focal(sent[[1]],w=13, fun="sd")
-stacksd <- c(sent[[1]], sdNIR, sdNIR7x7, sdNIR13x13)
+sdNIR7 <- focal(sent[[1]], w=7, fun="sd")
+sdNIR13 <- focal(sent[[1]], w=13, fun="sd")
+stacksd <- c(sent[[1]], sdNIR, sdNIR7, sdNIR13)
 stacksd
 
-names(stacksd) <- c("original","sd3x3","sd7x7","sd13x13")
+names(stacksd) <- c("original", "sd_3", "sd_7", "sd_13")
 stacksd
 
 plot(stacksd, col=plasma(100))
 
-# measuring the variability of the whole original image
+# Measuring the variability of the whole original image
 
-sentsd <- focal(sent,w=7, fun="sd")
+sentsd <- focal(sent, w=7, fun="sd")
+
 # layer 1 # NIR
 # layer 2 # red
 # layer 3 # green
 
-# the output images has 3 layers:
-# hypothesis: terra is calculating sd on every single layer
-# test: plotting the NIR sd vs the sd of the first layer of sent
-teststack <- c(sdNIR7x7, sentsd[[1]])
+# The output image has three layers:
+# Hypothesis: terra is calculating the sd on every single layer
+# Test: potting the NIR sd vs. the sd of the first layer of sent
+
+teststack <- c(sdNIR7, sentsd[[1]])
 plot(teststack)
 
-#scatterplot
-plot(sdNIR7x7,sentsd[[1]])
-cor(sdNIR7x7,sentsd[[1]]) # the correlation could be done among vectors
+# Scatterplot
+plot(sdNIR7, sentsd[[1]])
+cor(sdNIR7, sentsd[[1]])
 
-# the correlation could be done among vectors
-x<-values(sdNIR7x7)
-y<-values(sdNIR7x7)
-cor(x,y, use="complete.obs")
-#since cor=1 the 2 data are the same!
+# The correlation could be done among vectors
+x <- values(sdNIR7)
+y <- values(sentsd[[1]])
+cor(x, y, use="complete.obs")
+
+# Since cor=1, the two data are the same!
 
 # Loop
 sdNIR <- list()
@@ -115,4 +118,14 @@ for (w in 1:27) {
     )
   }
 }
+
+# Changing the list to a raster
+sdNIR_stack <- rast(sdNIR)
+names(sdNIR_stack) <- names(sdNIR)
+
+plot(sdNIR_stack)
+
+
+
+
 
